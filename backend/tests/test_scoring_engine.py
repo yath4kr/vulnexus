@@ -7,9 +7,13 @@ from app.services.scoring_engine import (
     calculate_exploit_skill_level,
     calculate_user_interaction_points,
     calculate_privileges_required_points,
+    calculate_attack_vector_points,
+    calculate_erf_points,
     ExploitSkillLevel,
     UserInteraction,
     PrivilegesRequired,
+    ExploitAttackVector,
+    EnvironmentalRiskFactor,
 )
 
 
@@ -129,3 +133,57 @@ def test_invalid_privileges_required_string():
 def test_invalid_privileges_required_none():
     with pytest.raises(TypeError):
         calculate_privileges_required_points(None)
+
+
+def test_attack_vector_network():
+    assert calculate_attack_vector_points(ExploitAttackVector.NETWORK) == 5
+
+
+def test_attack_vector_local():
+    assert calculate_attack_vector_points(ExploitAttackVector.LOCAL) == 0
+
+
+def test_unknown_attack_vector():
+    with pytest.raises(ValueError):
+        calculate_attack_vector_points(ExploitAttackVector.UNKNOWN)
+
+
+def test_invalid_attack_vector_string():
+    with pytest.raises(TypeError):
+        calculate_attack_vector_points("network")
+
+
+def test_invalid_attack_vector_none():
+    with pytest.raises(TypeError):
+        calculate_attack_vector_points(None)
+
+
+def test_erf_low():
+    assert calculate_erf_points(EnvironmentalRiskFactor.LOW) == 5
+
+
+def test_erf_moderate():
+    assert calculate_erf_points(EnvironmentalRiskFactor.MODERATE) == 12
+
+
+def test_erf_high():
+    assert calculate_erf_points(EnvironmentalRiskFactor.HIGH) == 25
+
+
+def test_erf_critical():
+    assert calculate_erf_points(EnvironmentalRiskFactor.CRITICAL) == 35
+
+
+def test_unknown_erf():
+    with pytest.raises(ValueError):
+        calculate_erf_points(EnvironmentalRiskFactor.UNKNOWN)
+
+
+def test_invalid_erf_string():
+    with pytest.raises(TypeError):
+        calculate_erf_points("high")
+
+
+def test_invalid_erf_none():
+    with pytest.raises(TypeError):
+        calculate_erf_points(None)

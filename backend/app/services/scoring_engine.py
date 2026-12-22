@@ -17,6 +17,25 @@ class PrivilegesRequired(Enum):
     NOT_REQUIRED = "not_required"
     UNKNOWN = "unknown"
 
+class ExploitAttackVector(Enum):
+    NETWORK = "network"
+    LOCAL = "local"
+    UNKNOWN = "unknown"
+
+class EnvironmentalRiskFactor(Enum):
+    LOW = "low"
+    MODERATE = "moderate"
+    HIGH = "high"
+    CRITICAL = "critical"
+    UNKNOWN = "unknown"
+
+ERF_MAP = {
+    EnvironmentalRiskFactor.LOW: 5,
+    EnvironmentalRiskFactor.MODERATE: 12,
+    EnvironmentalRiskFactor.HIGH: 25,
+    EnvironmentalRiskFactor.CRITICAL: 35
+}
+
 SKILL_LEVEL_MAP = {
     ExploitSkillLevel.NOVICE : 7.5,
     ExploitSkillLevel.MEDIUM : 5,
@@ -25,6 +44,7 @@ SKILL_LEVEL_MAP = {
 
 USER_INTERACTION_MAP = {UserInteraction.REQUIRED: 0, UserInteraction.NOT_REQUIRED: 7}
 PRIVILEGES_REQUIRED_MAP = {PrivilegesRequired.REQUIRED: 0, PrivilegesRequired.NOT_REQUIRED: 7}
+ATTACK_VECTOR_MAP = {ExploitAttackVector.NETWORK : 5, ExploitAttackVector.LOCAL: 0}
 
 
 def calculate_cvss_points(cvss_score, weight):
@@ -70,4 +90,18 @@ def calculate_privileges_required_points(privileges_required):
     if privileges_required == PrivilegesRequired.UNKNOWN:
         raise ValueError('PR is unknown')
     return PRIVILEGES_REQUIRED_MAP[privileges_required]
+
+def calculate_attack_vector_points(attack_vector):
+    if not isinstance(attack_vector, ExploitAttackVector):
+        raise TypeError("Invalid Value")
+    if attack_vector == ExploitAttackVector.UNKNOWN:
+        raise ValueError("AV is unknown")
+    return ATTACK_VECTOR_MAP[attack_vector]
+
+def calculate_erf_points(erf):
+    if not isinstance(erf, EnvironmentalRiskFactor):
+        raise TypeError("Invalid ERF Value")
+    if erf == EnvironmentalRiskFactor.UNKNOWN:
+        raise ValueError("Unknown ERF")
+    return ERF_MAP[erf]
 
