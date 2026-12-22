@@ -48,12 +48,14 @@ ATTACK_VECTOR_MAP = {ExploitAttackVector.NETWORK : 5, ExploitAttackVector.LOCAL:
 
 
 def calculate_cvss_points(cvss_score, weight):
+    if isinstance(cvss_score, bool) or isinstance(weight, bool):
+        raise TypeError("cvss score should only be number")
     if not isinstance(cvss_score, (int, float)):
         raise TypeError("cvss_score should be a number")
     if not isinstance(weight, (int, float)):
         raise TypeError("Weight should be a number")
     if cvss_score > 10 or cvss_score < 0:
-        raise ValueError("cvss_scrore should be in range of 0 to 10")
+        raise ValueError("cvss_score should be in range of 0 to 10")
     if weight < 0:
         raise ValueError("Weight should not be smaller than 0")
     cvss_points = ((cvss_score / 10) * weight)

@@ -42,6 +42,22 @@ def test_cvss_above_10():
     with pytest.raises(ValueError):
         calculate_cvss_points(11, 23.5)
 
+def test_cvss_bool_value():
+    with pytest.raises(TypeError):
+        calculate_cvss_points(True, 23.5)
+
+def test_cvss_bool_weight_value():
+    with pytest.raises(TypeError):
+        calculate_cvss_points(2, False)
+
+def test_invalid_cvss_weight():
+    with pytest.raises(TypeError):
+        calculate_cvss_points(3, "heavy")
+
+def test_cvss_negative_weight_value():
+    with pytest.raises(ValueError):
+        calculate_cvss_points(4, -2)
+
 def test_exploit_available():
     assert calculate_exploit_points(True) == 15
 
