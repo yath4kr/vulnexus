@@ -1,7 +1,7 @@
 
 import pytest
 
-from app.services.scoring_engine import calculate_cvss_points, calculate_exploit_points
+from app.services.scoring_engine import calculate_cvss_points, calculate_exploit_points, calculate_exploit_skill_level, ExploitSkillLevel
 
 
 def test_cvss_score_calculation():
@@ -46,3 +46,31 @@ def test_invalid_integer_exploit():
 def test_unknown_exploit_availability():
     with pytest.raises(ValueError):
         calculate_exploit_points(None)
+
+
+def test_novice_skill_level():
+    assert calculate_exploit_skill_level(
+        ExploitSkillLevel.NOVICE
+    ) == 7.5
+
+
+def test_medium_skill_level():
+    assert calculate_exploit_skill_level(
+        ExploitSkillLevel.MEDIUM
+    ) == 5.0
+
+
+def test_expert_skill_level():
+    assert calculate_exploit_skill_level(
+        ExploitSkillLevel.EXPERT
+    ) == 2.5
+
+
+def test_unknown_skill_level():
+    with pytest.raises(ValueError):
+        calculate_exploit_skill_level(ExploitSkillLevel.UNKNOWN)
+
+
+def test_invalid_skill_level():
+    with pytest.raises(TypeError):
+        calculate_exploit_skill_level("good")
