@@ -14,6 +14,7 @@ from app.services.scoring_engine import (
     PrivilegesRequired,
     ExploitAttackVector,
     EnvironmentalRiskFactor,
+    calculate_exploit_dependent_component
 )
 
 
@@ -203,3 +204,34 @@ def test_invalid_erf_string():
 def test_invalid_erf_none():
     with pytest.raises(TypeError):
         calculate_erf_points(None)
+
+def test_exploit_dependent_component_unknown():
+    assert calculate_exploit_dependent_component(
+        None,
+        ExploitSkillLevel.NOVICE,
+        calculate_exploit_skill_level
+    ) is None
+
+
+def test_exploit_dependent_component_unavailable():
+    assert calculate_exploit_dependent_component(
+        False,
+        ExploitSkillLevel.NOVICE,
+        calculate_exploit_skill_level
+    ) == 0
+
+
+def test_exploit_dependent_component_available():
+    assert calculate_exploit_dependent_component(
+        True,
+        ExploitSkillLevel.NOVICE,
+        calculate_exploit_skill_level
+    ) == 7.5
+
+
+def test_exploit_dependent_component_missing_value():
+    assert calculate_exploit_dependent_component(
+        True,
+        None,
+        calculate_exploit_skill_level
+    ) is None

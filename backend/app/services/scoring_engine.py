@@ -1,4 +1,5 @@
 from enum import Enum
+from dataclasses import dataclass
 
 class ExploitSkillLevel(Enum):
     NOVICE = "novice"
@@ -28,6 +29,26 @@ class EnvironmentalRiskFactor(Enum):
     HIGH = "high"
     CRITICAL = "critical"
     UNKNOWN = "unknown"
+
+@dataclass
+class VulnerabilityScoreInput:
+    cvss_score: float | None 
+    exploit_available : bool | None
+    skill_level : ExploitSkillLevel | None
+    user_interaction : UserInteraction | None
+    privileges_required : PrivilegesRequired | None
+    attack_vector : ExploitAttackVector | None
+    erf : EnvironmentalRiskFactor | None
+
+@dataclass
+class VulnerabilityScoreOutput:
+    cvss_score_point: float | None
+    exploit_availability_point : float | None
+    skill_level_point : float | None
+    user_interaction_point : float | None
+    privileges_required_point : float | None
+    attack_vector_point : float | None
+    erf_point : float | None
 
 ERF_MAP = {
     EnvironmentalRiskFactor.LOW: 5,
@@ -107,3 +128,41 @@ def calculate_erf_points(erf):
         raise ValueError("Unknown ERF")
     return ERF_MAP[erf]
 
+def calculate_cvss_component(input_data):
+    if input_data.cvss_score is None or input_data.exploit_available is None:
+        return None
+    if input_data.exploit_available :
+        return calculate_cvss_points(input_data.cvss_score, 23.5)
+    else:
+        return calculate_cvss_points(input_data.cvss_score, 28.5)
+
+def safe_calculate(func, val):
+    if val == None:
+        return None
+    else:
+        return func(val)
+
+def calculate_exploit_dependent_component(
+    exploit_available,
+    value,
+    calculation_function
+):
+    if exploit_available is None:
+        return None
+
+    if exploit_available is False:
+        return 0
+
+    return safe_calculate(calculation_function, value)
+
+def calculate_vulnerability_score(input_data):
+    output_data = VulnerabilityScoreOutput(
+        cvss_score_point = calculate_cvss_component(input_data),
+        exploit_availability_point = safe_calculate(calculate_exploit_points,input_data.exploit_available),
+        skill_level_point = calculate_exploit_dependent_component(input_data.exploit_available, input_data.skill_level, calculate_exploit_skill_level),
+        user_interaction_point = safe_calculate(calculate_user_interaction_points, input_data.user_interaction),
+        privileges_required_point = safe_calculate(calculate_privileges_required_points,input_data.privileges_required),
+        attack_vector_point = calculate_exploit_dependent_component(input_data.exploit_available, input_data.attack_vector, calculate_attack_vector_points),
+        erf_point = safe_calculate(calculate_erf_points,input_data.erf)
+    )
+    return output_data
