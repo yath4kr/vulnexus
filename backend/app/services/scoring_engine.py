@@ -1,5 +1,4 @@
 from enum import Enum
-import string
 
 class ExploitSkillLevel(Enum):
     NOVICE = "novice"
@@ -7,11 +6,25 @@ class ExploitSkillLevel(Enum):
     EXPERT = "expert"
     UNKNOWN = "unknown"
 
+class UserInteraction(Enum):
+    REQUIRED = "required"
+    NOT_REQUIRED = "not_required"
+    UNKNOWN = "unknown"
+
+
+class PrivilegesRequired(Enum):
+    REQUIRED = "required"
+    NOT_REQUIRED = "not_required"
+    UNKNOWN = "unknown"
+
 SKILL_LEVEL_MAP = {
     ExploitSkillLevel.NOVICE : 7.5,
     ExploitSkillLevel.MEDIUM : 5,
     ExploitSkillLevel.EXPERT : 2.5,
 }
+
+USER_INTERACTION_MAP = {UserInteraction.REQUIRED: 0, UserInteraction.NOT_REQUIRED: 7}
+PRIVILEGES_REQUIRED_MAP = {PrivilegesRequired.REQUIRED: 0, PrivilegesRequired.NOT_REQUIRED: 7}
 
 
 def calculate_cvss_points(cvss_score, weight):
@@ -43,4 +56,18 @@ def calculate_exploit_skill_level(skill_level):
     if skill_level == ExploitSkillLevel.UNKNOWN:
         raise ValueError("Exploit skill level is unknown")
     return SKILL_LEVEL_MAP[skill_level]
+
+def calculate_user_interaction_points(user_interaction):
+    if not isinstance(user_interaction, UserInteraction):
+        raise TypeError("Invalid Type")
+    if user_interaction == UserInteraction.UNKNOWN:
+        raise ValueError('UI is unknown')
+    return USER_INTERACTION_MAP[user_interaction]
+
+def calculate_privileges_required_points(privileges_required):
+    if not isinstance(privileges_required, PrivilegesRequired):
+        raise TypeError("Invalid Type")
+    if privileges_required == PrivilegesRequired.UNKNOWN:
+        raise ValueError('PR is unknown')
+    return PRIVILEGES_REQUIRED_MAP[privileges_required]
 

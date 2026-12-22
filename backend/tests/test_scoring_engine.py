@@ -1,7 +1,16 @@
 
 import pytest
 
-from app.services.scoring_engine import calculate_cvss_points, calculate_exploit_points, calculate_exploit_skill_level, ExploitSkillLevel
+from app.services.scoring_engine import (
+    calculate_cvss_points,
+    calculate_exploit_points,
+    calculate_exploit_skill_level,
+    calculate_user_interaction_points,
+    calculate_privileges_required_points,
+    ExploitSkillLevel,
+    UserInteraction,
+    PrivilegesRequired,
+)
 
 
 def test_cvss_score_calculation():
@@ -74,3 +83,49 @@ def test_unknown_skill_level():
 def test_invalid_skill_level():
     with pytest.raises(TypeError):
         calculate_exploit_skill_level("good")
+
+
+def test_user_interaction_required():
+    assert calculate_user_interaction_points(UserInteraction.REQUIRED) == 0
+
+
+def test_user_interaction_not_required():
+    assert calculate_user_interaction_points(UserInteraction.NOT_REQUIRED) == 7
+
+
+def test_unknown_user_interaction():
+    with pytest.raises(ValueError):
+        calculate_user_interaction_points(UserInteraction.UNKNOWN)
+
+
+def test_invalid_user_interaction_string():
+    with pytest.raises(TypeError):
+        calculate_user_interaction_points("required")
+
+
+def test_invalid_user_interaction_none():
+    with pytest.raises(TypeError):
+        calculate_user_interaction_points(None)
+
+
+def test_privileges_required():
+    assert calculate_privileges_required_points(PrivilegesRequired.REQUIRED) == 0
+
+
+def test_privileges_not_required():
+    assert calculate_privileges_required_points(PrivilegesRequired.NOT_REQUIRED) == 7
+
+
+def test_unknown_privileges_required():
+    with pytest.raises(ValueError):
+        calculate_privileges_required_points(PrivilegesRequired.UNKNOWN)
+
+
+def test_invalid_privileges_required_string():
+    with pytest.raises(TypeError):
+        calculate_privileges_required_points("required")
+
+
+def test_invalid_privileges_required_none():
+    with pytest.raises(TypeError):
+        calculate_privileges_required_points(None)
