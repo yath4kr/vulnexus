@@ -11,7 +11,12 @@ def calculate_cvss_points(cvss_score, weight):
     return round(cvss_points, 2)
 
 
-if __name__ == "__main__":
-    test_cases = [[10, 23.5], [8, 23.5], [5, 28.5], [0, 28.5], [11, 23.5]]
-    for it in test_cases:
-        print(f"{it[0]} => {it[1]} => {calculate_cvss_points(it[0], it[1])}")   
+def calculate_exploit_points(exploit_available):
+    if exploit_available is None:
+        raise ValueError("Information not available")
+    if not isinstance(exploit_available, bool):
+        raise TypeError("exploit_available must be boolean value")
+    if(exploit_available):
+        return 15
+    else:
+        return 0

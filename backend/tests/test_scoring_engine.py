@@ -1,7 +1,7 @@
 
 import pytest
 
-from app.services.scoring_engine import calculate_cvss_points
+from app.services.scoring_engine import calculate_cvss_points, calculate_exploit_points
 
 
 def test_cvss_score_calculation():
@@ -28,3 +28,21 @@ def test_negative_cvss_score():
 def test_cvss_above_10():
     with pytest.raises(ValueError):
         calculate_cvss_points(11, 23.5)
+
+def test_exploit_available():
+    assert calculate_exploit_points(True) == 15
+
+def test_exploit_unavailability():
+    assert calculate_exploit_points(False) == 0
+
+def test_inavlid_string_exploit():
+    with pytest.raises(TypeError):
+        calculate_exploit_points("yes")
+
+def test_invalid_integer_exploit():
+    with pytest.raises(TypeError):
+        calculate_exploit_points(2)
+
+def test_unknown_exploit_availability():
+    with pytest.raises(ValueError):
+        calculate_exploit_points(None)
