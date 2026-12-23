@@ -1,5 +1,5 @@
 from enum import Enum
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 
 class ExploitSkillLevel(Enum):
     NOVICE = "novice"
@@ -42,6 +42,12 @@ class VulnerabilityScoreInput:
 
 @dataclass
 class VulnerabilityScoreOutput:
+    score: float | None
+    is_provisional: bool
+    missing_parameters: list[str]
+    breakdown: dict[str, float | None]
+    model_version: str
+
     cvss_score_point: float | None
     exploit_availability_point : float | None
     skill_level_point : float | None
@@ -166,3 +172,29 @@ def calculate_vulnerability_score(input_data):
         erf_point = safe_calculate(calculate_erf_points,input_data.erf)
     )
     return output_data
+
+def is_missing(value):
+    if value is None:
+        return True
+
+    if isinstance(value, Enum) and value.value == "unknown":
+        return True
+
+    return False
+
+def identify_missing_parameters(input_data):
+    ea = input_data.exploit_available
+    missing = []
+
+    for field in fields(input_data):
+        param = field.name
+        value = getattr(input_data, param)
+
+        if param in ("skill_level", "attack_vector"):
+            if is_missing(ea) or ea is False:
+                continue
+
+        if is_missing(value):
+            missing.append(param)
+
+    return missing
