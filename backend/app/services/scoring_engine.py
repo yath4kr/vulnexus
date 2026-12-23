@@ -48,14 +48,6 @@ class VulnerabilityScoreOutput:
     breakdown: dict[str, float | None]
     model_version: str
 
-    cvss_score_point: float | None
-    exploit_availability_point : float | None
-    skill_level_point : float | None
-    user_interaction_point : float | None
-    privileges_required_point : float | None
-    attack_vector_point : float | None
-    erf_point : float | None
-
 ERF_MAP = {
     EnvironmentalRiskFactor.LOW: 5,
     EnvironmentalRiskFactor.MODERATE: 12,
@@ -87,7 +79,6 @@ def calculate_cvss_points(cvss_score, weight):
         raise ValueError("Weight should not be smaller than 0")
     cvss_points = ((cvss_score / 10) * weight)
     return round(cvss_points, 2)
-
 
 def calculate_exploit_points(exploit_available):
     if exploit_available is None:
@@ -142,8 +133,17 @@ def calculate_cvss_component(input_data):
     else:
         return calculate_cvss_points(input_data.cvss_score, 28.5)
 
+def is_missing(value):
+    if value is None:
+        return True
+
+    if isinstance(value, Enum) and value.value == "unknown":
+        return True
+
+    return False
+
 def safe_calculate(func, val):
-    if val == None:
+    if is_missing(val):
         return None
     else:
         return func(val)
@@ -156,31 +156,26 @@ def calculate_exploit_dependent_component(
     if exploit_available is None:
         return None
 
+    if not isinstance(exploit_available, bool):
+        raise TypeError("Value must be boolean or None")
+
     if exploit_available is False:
         return 0
 
     return safe_calculate(calculation_function, value)
 
 def calculate_vulnerability_score(input_data):
-    output_data = VulnerabilityScoreOutput(
-        cvss_score_point = calculate_cvss_component(input_data),
-        exploit_availability_point = safe_calculate(calculate_exploit_points,input_data.exploit_available),
-        skill_level_point = calculate_exploit_dependent_component(input_data.exploit_available, input_data.skill_level, calculate_exploit_skill_level),
-        user_interaction_point = safe_calculate(calculate_user_interaction_points, input_data.user_interaction),
-        privileges_required_point = safe_calculate(calculate_privileges_required_points,input_data.privileges_required),
-        attack_vector_point = calculate_exploit_dependent_component(input_data.exploit_available, input_data.attack_vector, calculate_attack_vector_points),
-        erf_point = safe_calculate(calculate_erf_points,input_data.erf)
-    )
+    output_data = {
+        "cvss_score_point" : calculate_cvss_component(input_data),
+        "exploit_availability_point" : safe_calculate(calculate_exploit_points,input_data.exploit_available),
+        "skill_level_point" : calculate_exploit_dependent_component(input_data.exploit_available, input_data.skill_level, calculate_exploit_skill_level),
+        "user_interaction_point" : safe_calculate(calculate_user_interaction_points, input_data.user_interaction),
+        "privileges_required_point" : safe_calculate(calculate_privileges_required_points,input_data.privileges_required),
+        "attack_vector_point" : calculate_exploit_dependent_component(input_data.exploit_available, input_data.attack_vector, calculate_attack_vector_points),
+        "erf_point" : safe_calculate(calculate_erf_points,input_data.erf)
+    }
     return output_data
 
-def is_missing(value):
-    if value is None:
-        return True
-
-    if isinstance(value, Enum) and value.value == "unknown":
-        return True
-
-    return False
 
 def identify_missing_parameters(input_data):
     ea = input_data.exploit_available
@@ -198,3 +193,21 @@ def identify_missing_parameters(input_data):
             missing.append(param)
 
     return missing
+
+def aggregate_vulnerability_score(input_data):
+    total_score = 0
+    data = calculate_vulnerability_score(input_data)
+    lst = identify_missing_parameters(input_data)
+    exploit_unknown = input_data.exploit_available is None
+    for it in data:
+        if data[it] is not None:
+            total_score += data[it]
+    total_score = round(total_score, 2)
+    output_data = VulnerabilityScoreOutput(
+        score = None if exploit_unknown else total_score,
+        is_provisional = len(lst) != 0,
+        missing_parameters = lst,
+        breakdown = data,
+        model_version = "1.0.1"
+    )
+    return output_data

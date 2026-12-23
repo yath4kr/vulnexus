@@ -14,7 +14,9 @@ from app.services.scoring_engine import (
     PrivilegesRequired,
     ExploitAttackVector,
     EnvironmentalRiskFactor,
-    calculate_exploit_dependent_component
+    VulnerabilityScoreInput,
+    calculate_exploit_dependent_component,
+    aggregate_vulnerability_score,
 )
 
 
@@ -235,3 +237,125 @@ def test_exploit_dependent_component_missing_value():
         None,
         calculate_exploit_skill_level
     ) is None
+
+
+def test_aggregate_all_valid_inputs():
+    input_data = VulnerabilityScoreInput(
+        cvss_score=8.0,
+        exploit_available=True,
+        skill_level=ExploitSkillLevel.NOVICE,
+        user_interaction=UserInteraction.NOT_REQUIRED,
+        privileges_required=PrivilegesRequired.NOT_REQUIRED,
+        attack_vector=ExploitAttackVector.NETWORK,
+        erf=EnvironmentalRiskFactor.HIGH,
+    )
+    result = aggregate_vulnerability_score(input_data)
+    assert result.score == 85.3
+    assert result.is_provisional is False
+    assert result.missing_parameters == []
+
+
+def test_aggregate_cvss_none():
+    input_data = VulnerabilityScoreInput(
+        cvss_score=None,
+        exploit_available=True,
+        skill_level=ExploitSkillLevel.NOVICE,
+        user_interaction=UserInteraction.NOT_REQUIRED,
+        privileges_required=PrivilegesRequired.NOT_REQUIRED,
+        attack_vector=ExploitAttackVector.NETWORK,
+        erf=EnvironmentalRiskFactor.HIGH,
+    )
+    result = aggregate_vulnerability_score(input_data)
+    assert result.score == 66.5
+    assert result.is_provisional is True
+    assert result.missing_parameters == ["cvss_score"]
+    assert result.breakdown["cvss_score_point"] is None
+
+
+def test_aggregate_erf_unknown():
+    input_data = VulnerabilityScoreInput(
+        cvss_score=8.0,
+        exploit_available=True,
+        skill_level=ExploitSkillLevel.NOVICE,
+        user_interaction=UserInteraction.NOT_REQUIRED,
+        privileges_required=PrivilegesRequired.NOT_REQUIRED,
+        attack_vector=ExploitAttackVector.NETWORK,
+        erf=EnvironmentalRiskFactor.UNKNOWN,
+    )
+    result = aggregate_vulnerability_score(input_data)
+    assert result.score == 60.3
+    assert result.is_provisional is True
+    assert result.missing_parameters == ["erf"]
+    assert result.breakdown["erf_point"] is None
+
+
+def test_aggregate_exploit_true_skill_none():
+    input_data = VulnerabilityScoreInput(
+        cvss_score=8.0,
+        exploit_available=True,
+        skill_level=None,
+        user_interaction=UserInteraction.NOT_REQUIRED,
+        privileges_required=PrivilegesRequired.NOT_REQUIRED,
+        attack_vector=ExploitAttackVector.NETWORK,
+        erf=EnvironmentalRiskFactor.HIGH,
+    )
+    result = aggregate_vulnerability_score(input_data)
+    assert result.score == 77.8
+    assert result.is_provisional is True
+    assert result.missing_parameters == ["skill_level"]
+    assert result.breakdown["skill_level_point"] is None
+
+
+def test_aggregate_exploit_false_skill_and_attack_vector_none():
+    input_data = VulnerabilityScoreInput(
+        cvss_score=8.0,
+        exploit_available=False,
+        skill_level=None,
+        user_interaction=UserInteraction.NOT_REQUIRED,
+        privileges_required=PrivilegesRequired.NOT_REQUIRED,
+        attack_vector=None,
+        erf=EnvironmentalRiskFactor.HIGH,
+    )
+    result = aggregate_vulnerability_score(input_data)
+    assert result.score == 61.8
+    assert result.is_provisional is False
+    assert result.missing_parameters == []
+    assert result.breakdown["skill_level_point"] == 0
+    assert result.breakdown["attack_vector_point"] == 0
+
+
+def test_aggregate_exploit_availability_none():
+    input_data = VulnerabilityScoreInput(
+        cvss_score=8.0,
+        exploit_available=None,
+        skill_level=ExploitSkillLevel.NOVICE,
+        user_interaction=UserInteraction.NOT_REQUIRED,
+        privileges_required=PrivilegesRequired.NOT_REQUIRED,
+        attack_vector=ExploitAttackVector.NETWORK,
+        erf=EnvironmentalRiskFactor.HIGH,
+    )
+    result = aggregate_vulnerability_score(input_data)
+    assert result.score is None
+    assert result.is_provisional is True
+    assert result.missing_parameters == ["exploit_available"]
+    assert result.breakdown["exploit_availability_point"] is None
+    assert result.breakdown["cvss_score_point"] is None
+    assert result.breakdown["skill_level_point"] is None
+    assert result.breakdown["attack_vector_point"] is None
+
+
+def test_aggregate_exploit_true_skill_unknown():
+    input_data = VulnerabilityScoreInput(
+        cvss_score=8.0,
+        exploit_available=True,
+        skill_level=ExploitSkillLevel.UNKNOWN,
+        user_interaction=UserInteraction.NOT_REQUIRED,
+        privileges_required=PrivilegesRequired.NOT_REQUIRED,
+        attack_vector=ExploitAttackVector.NETWORK,
+        erf=EnvironmentalRiskFactor.HIGH,
+    )
+    result = aggregate_vulnerability_score(input_data)
+    assert result.score == 77.8
+    assert result.is_provisional is True
+    assert result.missing_parameters == ["skill_level"]
+    assert result.breakdown["skill_level_point"] is None
