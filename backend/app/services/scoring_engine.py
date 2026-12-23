@@ -1,3 +1,4 @@
+from typing_extensions import Type
 from enum import Enum
 from dataclasses import dataclass, fields
 
@@ -194,7 +195,46 @@ def identify_missing_parameters(input_data):
 
     return missing
 
+def validate_score_input(input_data):
+    # Validate input object
+    if not isinstance(input_data, VulnerabilityScoreInput):
+        raise TypeError("Expected VulnerabilityScoreInput")
+
+    # Validate CVSS score
+    if isinstance(input_data.cvss_score, bool):
+        raise TypeError("cvss_score must be a number, not a boolean")
+
+    if input_data.cvss_score is not None:
+        if not isinstance(input_data.cvss_score, (int, float)):
+            raise TypeError("cvss_score must be an integer or float")
+
+        if not 0 <= input_data.cvss_score <= 10:
+            raise ValueError("cvss_score must be between 0 and 10")
+
+    # Validate exploit availability
+    if input_data.exploit_available is not None:
+        if not isinstance(input_data.exploit_available, bool):
+            raise TypeError("exploit_available must be a boolean or None")
+
+    # Validate enum fields
+    enum_fields = {
+        "skill_level": ExploitSkillLevel,
+        "user_interaction": UserInteraction,
+        "privileges_required": PrivilegesRequired,
+        "attack_vector": ExploitAttackVector,
+        "erf": EnvironmentalRiskFactor
+    }
+
+    for field_name, expected_enum in enum_fields.items():
+        value = getattr(input_data, field_name)
+
+        if value is not None and not isinstance(value, expected_enum):
+            raise TypeError(
+                f"{field_name} must be an instance of {expected_enum.__name__} or None"
+            )
+
 def aggregate_vulnerability_score(input_data):
+    validate_score_input(input_data)
     total_score = 0
     data = calculate_vulnerability_score(input_data)
     lst = identify_missing_parameters(input_data)
@@ -211,3 +251,5 @@ def aggregate_vulnerability_score(input_data):
         model_version = "1.0.1"
     )
     return output_data
+
+

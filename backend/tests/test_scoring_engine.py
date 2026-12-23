@@ -17,6 +17,7 @@ from app.services.scoring_engine import (
     VulnerabilityScoreInput,
     calculate_exploit_dependent_component,
     aggregate_vulnerability_score,
+    validate_score_input
 )
 
 
@@ -359,3 +360,120 @@ def test_aggregate_exploit_true_skill_unknown():
     assert result.is_provisional is True
     assert result.missing_parameters == ["skill_level"]
     assert result.breakdown["skill_level_point"] is None
+
+def test_valid_score_input():
+    data = VulnerabilityScoreInput(
+        cvss_score=8.5,
+        exploit_available=True,
+        skill_level=ExploitSkillLevel.NOVICE,
+        user_interaction=UserInteraction.NOT_REQUIRED,
+        privileges_required=PrivilegesRequired.NOT_REQUIRED,
+        attack_vector=ExploitAttackVector.NETWORK,
+        erf=EnvironmentalRiskFactor.HIGH
+    )
+
+    assert validate_score_input(data) is None
+
+def test_none_and_unknown_values_are_valid():
+    data = VulnerabilityScoreInput(
+        cvss_score=None,
+        exploit_available=None,
+        skill_level=ExploitSkillLevel.UNKNOWN,
+        user_interaction=None,
+        privileges_required=PrivilegesRequired.UNKNOWN,
+        attack_vector=None,
+        erf=EnvironmentalRiskFactor.UNKNOWN
+    )
+
+    assert validate_score_input(data) is None
+
+@pytest.mark.parametrize("cvss_score", [-1, 10.1])
+def test_invalid_cvss_range(cvss_score):
+    data = VulnerabilityScoreInput(
+        cvss_score=cvss_score,
+        exploit_available=True,
+        skill_level=ExploitSkillLevel.NOVICE,
+        user_interaction=UserInteraction.NOT_REQUIRED,
+        privileges_required=PrivilegesRequired.NOT_REQUIRED,
+        attack_vector=ExploitAttackVector.NETWORK,
+        erf=EnvironmentalRiskFactor.HIGH
+    )
+
+    with pytest.raises(ValueError):
+        validate_score_input(data)
+
+@pytest.mark.parametrize("cvss_score", ["8.5", True, False])
+def test_invalid_cvss_type(cvss_score):
+    data = VulnerabilityScoreInput(
+        cvss_score=cvss_score,
+        exploit_available=True,
+        skill_level=ExploitSkillLevel.NOVICE,
+        user_interaction=UserInteraction.NOT_REQUIRED,
+        privileges_required=PrivilegesRequired.NOT_REQUIRED,
+        attack_vector=ExploitAttackVector.NETWORK,
+        erf=EnvironmentalRiskFactor.HIGH
+    )
+
+    with pytest.raises(TypeError):
+        validate_score_input(data)
+
+@pytest.mark.parametrize("value", ["yes", 1, 0, "true"])
+def test_invalid_exploit_availability(value):
+    data = VulnerabilityScoreInput(
+        cvss_score=8.5,
+        exploit_available=value,
+        skill_level=ExploitSkillLevel.NOVICE,
+        user_interaction=UserInteraction.NOT_REQUIRED,
+        privileges_required=PrivilegesRequired.NOT_REQUIRED,
+        attack_vector=ExploitAttackVector.NETWORK,
+        erf=EnvironmentalRiskFactor.HIGH
+    )
+
+    with pytest.raises(TypeError):
+        validate_score_input(data)
+
+def test_invalid_skill_level_type():
+    data = VulnerabilityScoreInput(
+        cvss_score=8.5,
+        exploit_available=True,
+        skill_level="novice",
+        user_interaction=UserInteraction.NOT_REQUIRED,
+        privileges_required=PrivilegesRequired.NOT_REQUIRED,
+        attack_vector=ExploitAttackVector.NETWORK,
+        erf=EnvironmentalRiskFactor.HIGH
+    )
+
+    with pytest.raises(TypeError):
+        validate_score_input(data)
+
+@pytest.mark.parametrize(
+    "field_name, invalid_value",
+    [
+        ("skill_level", "novice"),
+        ("user_interaction", "required"),
+        ("privileges_required", "required"),
+        ("attack_vector", "network"),
+        ("erf", "high"),
+    ]
+)
+def test_invalid_enum_field_types(field_name, invalid_value):
+    values = {
+        "cvss_score": 8.5,
+        "exploit_available": True,
+        "skill_level": ExploitSkillLevel.NOVICE,
+        "user_interaction": UserInteraction.NOT_REQUIRED,
+        "privileges_required": PrivilegesRequired.NOT_REQUIRED,
+        "attack_vector": ExploitAttackVector.NETWORK,
+        "erf": EnvironmentalRiskFactor.HIGH
+    }
+
+    values[field_name] = invalid_value
+
+    data = VulnerabilityScoreInput(**values)
+
+    with pytest.raises(TypeError):
+        validate_score_input(data)
+
+def test_invalid_input_object():
+    with pytest.raises(TypeError):
+        validate_score_input({"cvss_score": 8.5})
