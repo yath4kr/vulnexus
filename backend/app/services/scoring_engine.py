@@ -1,6 +1,6 @@
-from typing_extensions import Type
 from enum import Enum
 from dataclasses import dataclass, fields
+import math
 
 class ExploitSkillLevel(Enum):
     NOVICE = "novice"
@@ -78,6 +78,8 @@ def calculate_cvss_points(cvss_score, weight):
         raise ValueError("cvss_score should be in range of 0 to 10")
     if weight < 0:
         raise ValueError("Weight should not be smaller than 0")
+    if not math.isfinite(cvss_score) or not math.isfinite(weight):
+        raise ValueError("CVSS score and weight must be finite")
     cvss_points = ((cvss_score / 10) * weight)
     return round(cvss_points, 2)
 
@@ -211,12 +213,13 @@ def validate_score_input(input_data):
         if not 0 <= input_data.cvss_score <= 10:
             raise ValueError("cvss_score must be between 0 and 10")
 
-    # Validate exploit availability
+        if not math.isfinite(input_data.cvss_score):
+            raise ValueError("cvss_score must be finite")
+
     if input_data.exploit_available is not None:
         if not isinstance(input_data.exploit_available, bool):
             raise TypeError("exploit_available must be a boolean or None")
 
-    # Validate enum fields
     enum_fields = {
         "skill_level": ExploitSkillLevel,
         "user_interaction": UserInteraction,
@@ -239,9 +242,9 @@ def aggregate_vulnerability_score(input_data):
     data = calculate_vulnerability_score(input_data)
     lst = identify_missing_parameters(input_data)
     exploit_unknown = input_data.exploit_available is None
-    for it in data:
-        if data[it] is not None:
-            total_score += data[it]
+    for value in data.values():
+        if value is not None:
+            total_score += value
     total_score = round(total_score, 2)
     output_data = VulnerabilityScoreOutput(
         score = None if exploit_unknown else total_score,
